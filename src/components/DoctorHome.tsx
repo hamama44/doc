@@ -15,6 +15,8 @@ import {
   RefreshCw,
   BellRing,
 } from 'lucide-react';
+import { VisitTypeBadges } from './PatientFormFields';
+import { formatPatientAge } from '../lib/patientInfo';
 
 interface DoctorHomeProps {
   onOpenPatient: (patientId: string) => void;
@@ -245,8 +247,9 @@ export const DoctorHome: React.FC<DoctorHomeProps> = ({
                         {p.name}
                       </h4>
                       <p className="text-xs text-stone-500">
-                        {p.age} • {p.phone}
+                        {formatPatientAge(p) || '—'} • {p.phone}
                       </p>
+                      <VisitTypeBadges value={p.visitTypes} className="mt-1" />
                     </div>
                   </div>
 
@@ -319,9 +322,10 @@ export const DoctorHome: React.FC<DoctorHomeProps> = ({
                     </h4>
 
                     <div className="flex flex-wrap items-center gap-2 mt-0.5 text-xs text-stone-500">
-                      <span>السن: {patient.age || '—'}</span>
+                      <span>السن: {formatPatientAge(patient) || '—'}</span>
                       <span>•</span>
                       <span className="font-mono">{patient.phone}</span>
+                      <VisitTypeBadges value={patient.visitTypes} />
                     </div>
 
                     {patient.co && (
@@ -389,8 +393,9 @@ export const DoctorHome: React.FC<DoctorHomeProps> = ({
                         {p.name}
                       </h4>
                       <p className="text-xs text-stone-500">
-                        {p.age} • {p.phone}
+                        {formatPatientAge(p) || '—'} • {p.phone}
                       </p>
+                      <VisitTypeBadges value={p.visitTypes} className="mt-1" />
                     </div>
                   </div>
 

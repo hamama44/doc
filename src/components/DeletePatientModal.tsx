@@ -3,6 +3,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { deletePatient, convertArabicToEnglishDigits } from '../lib/patientsService';
 import { Patient } from '../types';
 import { X, Trash2, AlertTriangle, Phone } from 'lucide-react';
+import { formatPatientAge } from '../lib/patientInfo';
 
 interface DeletePatientModalProps {
   patient: Patient;
@@ -103,7 +104,7 @@ export const DeletePatientModal: React.FC<DeletePatientModalProps> = ({
                     {patient.phone}
                   </span>
                 )}
-                {patient.age && <span>{patient.age}</span>}
+                {formatPatientAge(patient) && <span>{formatPatientAge(patient)}</span>}
               </div>
             </div>
           </div>

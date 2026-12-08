@@ -8,7 +8,12 @@ import {
   runTransaction,
 } from 'firebase/database';
 import { rtdb, handleDatabaseError, OperationType } from './firebase';
-import { Patient, PatientStatus, FollowupVisit, UserProfile } from '../types';
+import { Patient, PatientStatus, FollowupVisit, UserProfile, VisitTypeId } from '../types';
+import {
+  formatAgeParts,
+  normalizeVisitTypes,
+  sanitizeNumericInput,
+} from './patientInfo';
 
 export function normalizeArabic(text: string): string {
   if (!text) return '';
@@ -99,7 +104,11 @@ export async function createPatient(
   patientData: {
     code?: number | string;
     name: string;
-    age: string;
+    age?: string;
+    ageDay?: string;
+    ageMonth?: string;
+    ageYear?: string;
+    visitTypes?: VisitTypeId[];
     address: string;
     phone: string;
     status: PatientStatus;
@@ -147,13 +156,24 @@ export async function createPatient(
     const cleanName = patientData.name.trim();
     const now = Date.now();
 
+    const ageDay = sanitizeNumericInput(patientData.ageDay);
+    const ageMonth = sanitizeNumericInput(patientData.ageMonth);
+    const ageYear = sanitizeNumericInput(patientData.ageYear);
+    const ageText =
+      formatAgeParts(ageDay, ageMonth, ageYear) || (patientData.age || '').trim();
+    const visitTypes = normalizeVisitTypes(patientData.visitTypes);
+
     await set(newPatientRef, {
       id: patientId,
       code: cleanCodeNum,
       code_str: String(cleanCodeNum),
       name: cleanName,
       name_lower: normalizeArabic(cleanName),
-      age: patientData.age.trim(),
+      age: ageText,
+      ageDay,
+      ageMonth,
+      ageYear,
+      visitTypes,
       address: patientData.address.trim(),
       phone: patientData.phone.trim(),
       co: patientData.co ? patientData.co.trim() : '',
@@ -186,7 +206,11 @@ export async function updatePatientDemographics(
   data: {
     code?: number | string;
     name: string;
-    age: string;
+    age?: string;
+    ageDay?: string;
+    ageMonth?: string;
+    ageYear?: string;
+    visitTypes?: VisitTypeId[];
     address: string;
     phone: string;
   },
@@ -195,16 +219,37 @@ export async function updatePatientDemographics(
   const patientRef = ref(rtdb, `patients/${patientId}`);
   const cleanName = data.name.trim();
 
+  const hasAgePartsInput =
+    data.ageDay !== undefined ||
+    data.ageMonth !== undefined ||
+    data.ageYear !== undefined;
+
+  const ageDay = sanitizeNumericInput(data.ageDay);
+  const ageMonth = sanitizeNumericInput(data.ageMonth);
+  const ageYear = sanitizeNumericInput(data.ageYear);
+
   const payload: Record<string, any> = {
     name: cleanName,
     name_lower: normalizeArabic(cleanName),
-    age: data.age.trim(),
+    age: hasAgePartsInput
+      ? formatAgeParts(ageDay, ageMonth, ageYear) || (data.age || '').trim()
+      : (data.age || '').trim(),
     address: data.address.trim(),
     phone: data.phone.trim(),
     updatedBy: user.uid,
     updatedByName: user.name,
     updatedAt: Date.now(),
   };
+
+  if (hasAgePartsInput) {
+    payload.ageDay = ageDay;
+    payload.ageMonth = ageMonth;
+    payload.ageYear = ageYear;
+  }
+
+  if (data.visitTypes !== undefined) {
+    payload.visitTypes = normalizeVisitTypes(data.visitTypes);
+  }
 
   let newCodeNum: number | null = null;
   if (data.code !== undefined && data.code !== null && String(data.code).trim() !== '') {
@@ -533,6 +578,7 @@ export async function addFollowupVisit(
     date: string;
     notes: string;
     status: 'sent_to_doctor' | 'seen';
+    visitTypes?: VisitTypeId[];
   },
   user: UserProfile
 ): Promise<string> {
@@ -548,6 +594,7 @@ export async function addFollowupVisit(
       date: data.date,
       notes: data.notes,
       status: data.status,
+      visitTypes: normalizeVisitTypes(data.visitTypes),
       createdBy: user.uid,
       createdByName: user.name,
       createdAt: now,

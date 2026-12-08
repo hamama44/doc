@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { createPatient, getPatientByCode, convertArabicToEnglishDigits } from '../lib/patientsService';
-import { Patient, PatientStatus } from '../types';
+import { Patient, PatientStatus, VisitTypeId } from '../types';
 import { X, Send, Save, AlertCircle, FileText, Check, Search, ArrowLeft } from 'lucide-react';
+import { AgePartsInputs, VisitTypeSelector } from './PatientFormFields';
+import { AgeParts, formatAgeParts } from '../lib/patientInfo';
 
 interface PatientFormModalProps {
   isOpen: boolean;
@@ -27,7 +29,8 @@ export const PatientFormModal: React.FC<PatientFormModalProps> = ({
 
   // Demographics (matching paper header)
   const [name, setName] = useState('');
-  const [age, setAge] = useState('');
+  const [ageParts, setAgeParts] = useState<AgeParts>({ day: '', month: '', year: '' });
+  const [visitTypes, setVisitTypes] = useState<VisitTypeId[]>([]);
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
 
@@ -79,7 +82,11 @@ export const PatientFormModal: React.FC<PatientFormModalProps> = ({
         {
           code: code.trim() || undefined,
           name: name.trim(),
-          age: age.trim(),
+          age: formatAgeParts(ageParts.day, ageParts.month, ageParts.year),
+          ageDay: ageParts.day,
+          ageMonth: ageParts.month,
+          ageYear: ageParts.year,
+          visitTypes,
           address: address.trim(),
           phone: phone.trim(),
           co: co.trim(),
@@ -96,7 +103,8 @@ export const PatientFormModal: React.FC<PatientFormModalProps> = ({
       setCode('');
       setExistingPatient(null);
       setName('');
-      setAge('');
+      setAgeParts({ day: '', month: '', year: '' });
+      setVisitTypes([]);
       setPhone('');
       setAddress('');
       setCo('');
@@ -219,25 +227,23 @@ export const PatientFormModal: React.FC<PatientFormModalProps> = ({
                 </div>
               </div>
 
-              {/* Row 2: السن : & العنوان : & ت : */}
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center pt-1">
-                {/* السن : */}
-                <div className="sm:col-span-3 flex items-center gap-2">
-                  <label className="font-bold text-sm text-stone-900 shrink-0 font-serif">
+              {/* Row 2: السن (يوم / شهر / سنة) & العنوان : & ت : */}
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start pt-1">
+                {/* السن : يوم / شهر / سنة */}
+                <div className="sm:col-span-5">
+                  <label className="block font-bold text-sm text-stone-900 mb-1 font-serif">
                     السن :
                   </label>
-                  <input
-                    type="text"
-                    value={age}
-                    onChange={(e) => setAge(e.target.value)}
-                    placeholder="مثال: 34 سنة"
-                    className="w-full px-2 py-1 border-b-2 border-stone-400 focus:border-stone-900 focus:outline-none text-sm bg-stone-50/50"
+                  <AgePartsInputs
+                    value={ageParts}
+                    onChange={setAgeParts}
+                    variant="paper"
                   />
                 </div>
 
                 {/* العنوان : */}
-                <div className="sm:col-span-5 flex items-center gap-2">
-                  <label className="font-bold text-sm text-stone-900 shrink-0 font-serif">
+                <div className="sm:col-span-4">
+                  <label className="block font-bold text-sm text-stone-900 mb-1 font-serif">
                     العنوان :
                   </label>
                   <input
@@ -245,13 +251,13 @@ export const PatientFormModal: React.FC<PatientFormModalProps> = ({
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
                     placeholder="المدينة / المنطقة..."
-                    className="w-full px-2 py-1 border-b-2 border-stone-400 focus:border-stone-900 focus:outline-none text-sm bg-stone-50/50"
+                    className="w-full px-2 py-1.5 border-b-2 border-stone-400 focus:border-stone-900 focus:outline-none text-sm bg-stone-50/50"
                   />
                 </div>
 
                 {/* ت : */}
-                <div className="sm:col-span-4 flex items-center gap-2">
-                  <label className="font-bold text-sm text-stone-900 shrink-0 font-serif">
+                <div className="sm:col-span-3">
+                  <label className="block font-bold text-sm text-stone-900 mb-1 font-serif">
                     ت :
                   </label>
                   <input
@@ -261,9 +267,17 @@ export const PatientFormModal: React.FC<PatientFormModalProps> = ({
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="01012345678"
                     dir="ltr"
-                    className="w-full px-2 py-1 border-b-2 border-stone-400 focus:border-stone-900 focus:outline-none text-sm font-mono text-right bg-stone-50/50"
+                    className="w-full px-2 py-1.5 border-b-2 border-stone-400 focus:border-stone-900 focus:outline-none text-sm font-mono text-right bg-stone-50/50"
                   />
                 </div>
+              </div>
+
+              {/* نوع الزيارة: اختيار متعدد */}
+              <div className="pt-2 border-t border-stone-200">
+                <VisitTypeSelector
+                  value={visitTypes}
+                  onChange={setVisitTypes}
+                />
               </div>
             </div>
 
