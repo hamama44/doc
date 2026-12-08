@@ -60,3 +60,16 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </ErrorBoundary>
 );
+
+// Register the PWA service worker in production so Android and iOS users
+// can install the clinic records app on their home screen.
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    const baseUrl = import.meta.env.BASE_URL;
+    navigator.serviceWorker
+      .register(`${baseUrl}sw.js`, { scope: baseUrl })
+      .catch((error) => {
+        console.error('Service worker registration failed:', error);
+      });
+  });
+}

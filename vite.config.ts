@@ -4,10 +4,15 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
+  // GitHub Pages serves project sites from /<repository-name>/.
+  // Derive the base from the repository so the same build works on
+  // hamama44/doc, drahmedtheclinic/d, FTP root, and local previews.
+  const repoName = process.env.GITHUB_REPOSITORY?.split('/')[1];
+  const basePath =
+    process.env.GITHUB_PAGES === 'true' && repoName ? `/${repoName}/` : './';
+
   return {
-    // Required so built asset URLs resolve correctly when served from
-    // https://<user>.github.io/doc/ (GitHub Pages project site).
-    base: process.env.GITHUB_PAGES === 'true' ? '/doc/' : '/',
+    base: basePath,
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
