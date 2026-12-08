@@ -5,13 +5,24 @@ import {
   getPatientByCode,
   convertArabicToEnglishDigits,
 } from '../lib/patientsService';
-import { Patient } from '../types';
+import { Patient, VisitTypeId } from '../types';
 import { X, Save, AlertCircle, Pencil } from 'lucide-react';
+import { AgePartsInputs, VisitTypeSelector } from './PatientFormFields';
+import {
+  AgeParts,
+  formatAgeParts,
+  getPatientAgeParts,
+  normalizeVisitTypes,
+} from '../lib/patientInfo';
 
 export interface EditedPatientData {
   code: number;
   name: string;
   age: string;
+  ageDay: string;
+  ageMonth: string;
+  ageYear: string;
+  visitTypes: VisitTypeId[];
   phone: string;
   address: string;
 }
@@ -34,7 +45,11 @@ export const EditPatientModal: React.FC<EditPatientModalProps> = ({
     patient.code !== undefined && patient.code !== null ? String(patient.code) : ''
   );
   const [name, setName] = useState(patient.name || '');
-  const [age, setAge] = useState(patient.age || '');
+  const [ageParts, setAgeParts] = useState<AgeParts>(() => getPatientAgeParts(patient));
+  const [ageTouched, setAgeTouched] = useState(false);
+  const [visitTypes, setVisitTypes] = useState<VisitTypeId[]>(() =>
+    normalizeVisitTypes(patient.visitTypes)
+  );
   const [phone, setPhone] = useState(patient.phone || '');
   const [address, setAddress] = useState(patient.address || '');
 
@@ -89,6 +104,20 @@ export const EditPatientModal: React.FC<EditPatientModalProps> = ({
     const cleanCode = convertArabicToEnglishDigits(code).replace(/^#/, '').trim();
     const codeNum = Number(cleanCode);
 
+    const formattedAge = formatAgeParts(
+      ageParts.day,
+      ageParts.month,
+      ageParts.year
+    );
+    const ageText = ageTouched ? formattedAge : patient.age || formattedAge;
+    const savedAgeParts = ageTouched
+      ? ageParts
+      : {
+          day: patient.ageDay || '',
+          month: patient.ageMonth || '',
+          year: patient.ageYear || '',
+        };
+
     setLoading(true);
     try {
       await updatePatientDemographics(
@@ -96,7 +125,15 @@ export const EditPatientModal: React.FC<EditPatientModalProps> = ({
         {
           code: cleanCode || undefined,
           name: name.trim(),
-          age: age.trim(),
+          age: ageText,
+          ...(ageTouched
+            ? {
+                ageDay: ageParts.day,
+                ageMonth: ageParts.month,
+                ageYear: ageParts.year,
+              }
+            : {}),
+          visitTypes,
           phone: phone.trim(),
           address: address.trim(),
         },
@@ -106,7 +143,11 @@ export const EditPatientModal: React.FC<EditPatientModalProps> = ({
       onSaved(patient.id, {
         code: !isNaN(codeNum) && codeNum > 0 ? codeNum : patient.code,
         name: name.trim(),
-        age: age.trim(),
+        age: ageText,
+        ageDay: savedAgeParts.day,
+        ageMonth: savedAgeParts.month,
+        ageYear: savedAgeParts.year,
+        visitTypes,
         phone: phone.trim(),
         address: address.trim(),
       });
@@ -212,21 +253,22 @@ export const EditPatientModal: React.FC<EditPatientModalProps> = ({
             </div>
           </div>
 
-          {/* السن + الهاتف */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold text-stone-800 mb-1">
-                السن :
-              </label>
-              <input
-                type="text"
-                value={age}
-                onChange={(e) => setAge(e.target.value)}
-                placeholder="مثال: 34 سنة"
-                className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:bg-white bg-stone-50/50"
-              />
-            </div>
+          {/* السن : يوم / شهر / سنة */}
+          <div>
+            <label className="block text-xs font-bold text-stone-800 mb-1">
+              السن :
+            </label>
+            <AgePartsInputs
+              value={ageParts}
+              onChange={(next) => {
+                setAgeTouched(true);
+                setAgeParts(next);
+              }}
+            />
+          </div>
 
+          {/* الهاتف + العنوان */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold text-stone-800 mb-1">
                 ت : <span className="text-rose-600">*</span>
@@ -241,20 +283,24 @@ export const EditPatientModal: React.FC<EditPatientModalProps> = ({
                 className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm font-mono text-right text-stone-900 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:bg-white bg-stone-50/50"
               />
             </div>
+
+            <div>
+              <label className="block text-xs font-bold text-stone-800 mb-1">
+                العنوان :
+              </label>
+              <input
+                type="text"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="المدينة / المنطقة..."
+                className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:bg-white bg-stone-50/50"
+              />
+            </div>
           </div>
 
-          {/* العنوان */}
-          <div>
-            <label className="block text-xs font-bold text-stone-800 mb-1">
-              العنوان :
-            </label>
-            <input
-              type="text"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder="المدينة / المنطقة..."
-              className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:bg-white bg-stone-50/50"
-            />
+          {/* نوع الزيارة: اختيار متعدد */}
+          <div className="p-3 rounded-xl border border-teal-200 bg-teal-50/30">
+            <VisitTypeSelector value={visitTypes} onChange={setVisitTypes} />
           </div>
 
           <p className="text-[11px] text-stone-500 leading-relaxed">

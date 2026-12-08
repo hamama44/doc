@@ -2,6 +2,8 @@ import React from 'react';
 import { Patient } from '../types';
 import clinicImage from '../assets/clinic-image.jpg';
 import { X, Printer } from 'lucide-react';
+import { VisitTypeBadges } from './PatientFormFields';
+import { formatPatientAge, getVisitTypeLabels } from '../lib/patientInfo';
 
 interface PrescriptionPrintModalProps {
   patient: Patient | null;
@@ -21,6 +23,8 @@ export const PrescriptionPrintModal: React.FC<PrescriptionPrintModalProps> = ({
   const todayArabic = new Intl.DateTimeFormat('ar-EG', {
     dateStyle: 'full',
   }).format(new Date());
+
+  const visitTypeLabels = getVisitTypeLabels(patient.visitTypes);
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-start justify-center p-3 sm:p-6 overflow-y-auto">
@@ -73,7 +77,7 @@ export const PrescriptionPrintModal: React.FC<PrescriptionPrintModalProps> = ({
               </div>
               <div>
                 <span className="text-stone-500 block">السن:</span>
-                <span className="font-bold text-sm text-stone-900">{patient.age || '—'}</span>
+                <span className="font-bold text-sm text-stone-900">{formatPatientAge(patient) || '—'}</span>
               </div>
               <div>
                 <span className="text-stone-500 block">التاريخ:</span>
@@ -84,6 +88,14 @@ export const PrescriptionPrintModal: React.FC<PrescriptionPrintModalProps> = ({
                 <span className="font-mono font-bold text-stone-800">{patient.phone}</span>
               </div>
             </div>
+
+            {/* Selected visit types (if any) */}
+            {visitTypeLabels.length > 0 && (
+              <div className="bg-teal-50/40 p-3 rounded-lg border border-teal-200 mb-6 flex flex-wrap items-center gap-2 text-xs">
+                <span className="text-teal-900 font-bold">نوع الزيارة:</span>
+                <VisitTypeBadges value={patient.visitTypes} variant="print" />
+              </div>
+            )}
 
             {/* Diagnosis (if present) */}
             {patient.diagnosis && (

@@ -10,6 +10,8 @@ import {
 import { PatientFormModal } from './PatientFormModal';
 import { EditPatientModal, EditedPatientData } from './EditPatientModal';
 import { DeletePatientModal } from './DeletePatientModal';
+import { VisitTypeBadges } from './PatientFormFields';
+import { formatPatientAge } from '../lib/patientInfo';
 import {
   Search,
   UserPlus,
@@ -302,11 +304,12 @@ export const SecretaryHome: React.FC<SecretaryHomeProps> = ({
                       <h4 className="break-words min-w-0 font-bold text-sm text-stone-900 group-hover:text-teal-800 transition-colors">
                         {p.name}
                       </h4>
-                      {p.age && (
+                      {formatPatientAge(p) && (
                         <span className="text-[11px] px-1.5 py-0.5 rounded bg-stone-100 text-stone-600">
-                          {p.age}
+                          {formatPatientAge(p)}
                         </span>
                       )}
+                      <VisitTypeBadges value={p.visitTypes} />
                     </div>
 
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-0.5 text-xs text-stone-500">
